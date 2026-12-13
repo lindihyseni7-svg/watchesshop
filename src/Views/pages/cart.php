@@ -21,7 +21,7 @@
                     </div>
                     <div class="quantity-stepper compact">
                         <button type="button" data-cart-decrease="<?= (int) $product['id']; ?>" aria-label="Zbrit"><i data-lucide="minus"></i></button>
-                        <input type="number" value="<?= (int) $item['quantity']; ?>" min="1" max="10" data-cart-quantity="<?= (int) $product['id']; ?>" aria-label="Sasia">
+                        <input type="number" value="<?= (int) $item['quantity']; ?>" min="1" max="<?= (int) min(10, $product['stock']); ?>" data-cart-quantity="<?= (int) $product['id']; ?>" aria-label="Sasia">
                         <button type="button" data-cart-increase="<?= (int) $product['id']; ?>" aria-label="Rrit"><i data-lucide="plus"></i></button>
                     </div>
                     <strong class="cart-line-price">$<?= money($item['subtotal']); ?></strong>
@@ -41,10 +41,10 @@
         <aside class="order-summary">
             <h2>Permbledhja</h2>
             <div><span>Nentotali</span><strong data-cart-total>$<?= money($cart['total']); ?></strong></div>
-            <div><span>Transporti</span><strong>Falas</strong></div>
-            <div class="summary-total"><span>Totali</span><strong data-cart-total>$<?= money($cart['total']); ?></strong></div>
-            <button class="button button-dark full" type="button" data-checkout>Vazhdo ne pagese <i data-lucide="arrow-right"></i></button>
-            <p><i data-lucide="lock"></i> Pagesa procesohet ne menyre te sigurt.</p>
+            <div><span>Transporti</span><strong data-cart-shipping><?= $cart['shipping'] > 0 ? '$' . money($cart['shipping']) : 'Falas'; ?></strong></div>
+            <div class="summary-total"><span>Totali</span><strong data-cart-grand-total>$<?= money($cart['grand_total']); ?></strong></div>
+            <a class="button button-dark full" href="<?= e(url('checkout')); ?>">Vazhdo te porosia <i data-lucide="arrow-right"></i></a>
+            <p><i data-lucide="truck"></i> Transport falas per porosi mbi $<?= money(App\Services\CartService::FREE_SHIPPING_FROM); ?>. Pagesa ne dorezim.</p>
         </aside>
     <?php endif; ?>
 </section>

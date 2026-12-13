@@ -5,9 +5,11 @@ namespace App\Services;
 
 use App\Repositories\UserRepository;
 
-// Handles password verification, legacy password upgrades and secure session identity.
+// Handles password verification, hash upgrades and secure session identity.
 final class AuthService
 {
+    private const DUMMY_HASH = '$2y$10$4qrBZBSgTQNJRFbznJEGUOEzTulEPBT58K7UNxp8e9Ho3C3aZbr/G';
+
     public function __construct(private readonly UserRepository $users = new UserRepository())
     {
     }
@@ -15,21 +17,14 @@ final class AuthService
     public function attempt(string $email, string $password): bool
     {
         $user = $this->users->findByEmail(strtolower(trim($email)));
-        if (!$user) {
+        // Verify against a dummy hash when the email is unknown so response time
+        // does not reveal which accounts exist.
+        $stored = $user ? (string) $user['fjalekalimi'] : self::DUMMY_HASH;
+        if (!password_verify($password, $stored) || !$user) {
             return false;
         }
 
-        $stored = (string) $user['fjalekalimi'];
-        $isHash = password_get_info($stored)['algo'] !== null;
-        $valid = $isHash
-            ? password_verify($password, $stored)
-            : hash_equals($stored, $password);
-
-        if (!$valid) {
-            return false;
-        }
-
-        if (!$isHash || password_needs_rehash($stored, PASSWORD_DEFAULT)) {
+        if (password_needs_rehash($stored, PASSWORD_DEFAULT)) {
             $this->users->upgradePassword((int) $user['perdoruesiid'], $password);
         }
 
@@ -62,17 +57,28 @@ final class AuthService
 
     public function logout(): void
     {
+        // Cart and favorites are visitor data; only the identity is removed.
         unset($_SESSION['perdoruesi']);
         session_regenerate_id(true);
+        unset($_SESSION['csrf_token']);
     }
 
     private function validate(array $data): array
     {
         $errors = [];
-        if (strlen(trim($data['first_name'] ?? '')) < 2) $errors['first_name'] = 'Shkruaj emrin.';
-        if (strlen(trim($data['last_name'] ?? '')) < 2) $errors['last_name'] = 'Shkruaj mbiemrin.';
-        if (!filter_var($data['email'] ?? '', FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Email nuk eshte valide.';
-        if (strlen($data['password'] ?? '') < 8) $errors['password'] = 'Fjalekalimi duhet te kete se paku 8 karaktere.';
+        $firstName = trim($data['first_name'] ?? '');
+        $lastName = trim($data['last_name'] ?? '');
+        $password = (string) ($data['password'] ?? '');
+        if (mb_strlen($firstName) < 2 || mb_strlen($firstName) > 100) $errors['first_name'] = 'Shkruaj emrin.';
+        if (mb_strlen($lastName) < 2 || mb_strlen($lastName) > 100) $errors['last_name'] = 'Shkruaj mbiemrin.';
+        if (!filter_var($data['email'] ?? '', FILTER_VALIDATE_EMAIL) || strlen($data['email']) > 190) $errors['email'] = 'Email nuk eshte valide.';
+        if (strlen($password) < 8) {
+            $errors['password'] = 'Fjalekalimi duhet te kete se paku 8 karaktere.';
+        } elseif (strlen($password) > 72) {
+            $errors['password'] = 'Fjalekalimi mund te kete deri ne 72 karaktere.';
+        } elseif (!preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
+            $errors['password'] = 'Fjalekalimi duhet te kete shkronja dhe numra.';
+        }
         if (($data['password'] ?? '') !== ($data['password_confirmation'] ?? '')) {
             $errors['password_confirmation'] = 'Fjalekalimet nuk perputhen.';
         }

@@ -23,6 +23,23 @@ if ($method === 'GET' && preg_match('#^/product/([a-z0-9-]+)$#', $path, $matches
     exit;
 }
 
+if ($method === 'GET' && preg_match('#^/order/(WP-[0-9]{6}-[A-F0-9]{6})$#', $path, $matches)) {
+    (new App\Controllers\CheckoutController())->confirmation($matches[1]);
+    exit;
+}
+
+if (preg_match('#^/admin/orders/(\d+)(/status)?$#', $path, $matches)) {
+    $admin = new App\Controllers\AdminController();
+    if ($method === 'GET' && empty($matches[2])) {
+        $admin->order((int) $matches[1]);
+        exit;
+    }
+    if ($method === 'POST' && !empty($matches[2])) {
+        $admin->orderStatus((int) $matches[1]);
+        exit;
+    }
+}
+
 if (preg_match('#^/admin/([a-z-]+)/(\d+)/(edit|delete)$#', $path, $matches)) {
     $admin = new App\Controllers\AdminController();
     $entity = $matches[1];

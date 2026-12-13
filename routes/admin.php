@@ -26,7 +26,6 @@ return [
     'GET /admin/messages/create' => fn () => $admin->form('messages'),
     'GET /admin/newsletter/create' => fn () => $admin->form('newsletter'),
     'GET /admin/watch-sale-requests/create' => fn () => $admin->form('watch-sale-requests'),
-    'GET /admin/orders/create' => fn () => $admin->form('orders'),
     'POST /admin/products/create' => fn () => $admin->save('products'),
     'POST /admin/users/create' => fn () => $admin->save('users'),
     'POST /admin/brands/create' => fn () => $admin->save('brands'),
@@ -35,5 +34,4 @@ return [
     'POST /admin/messages/create' => fn () => $admin->save('messages'),
     'POST /admin/newsletter/create' => fn () => $admin->save('newsletter'),
     'POST /admin/watch-sale-requests/create' => fn () => $admin->save('watch-sale-requests'),
-    'POST /admin/orders/create' => fn () => $admin->save('orders'),
 ];

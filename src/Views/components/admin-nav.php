@@ -3,6 +3,7 @@
 $adminPath = request_path();
 $adminLinks = [
     'admin' => ['label' => 'Dashboard', 'icon' => 'layout-dashboard'],
+    'admin/orders' => ['label' => 'Porosite', 'icon' => 'receipt-text'],
     'admin/products' => ['label' => 'Produktet', 'icon' => 'watch'],
     'admin/users' => ['label' => 'Perdoruesit', 'icon' => 'users'],
     'admin/brands' => ['label' => 'Brendet', 'icon' => 'badge'],
@@ -11,8 +12,6 @@ $adminLinks = [
     'admin/messages' => ['label' => 'Mesazhet', 'icon' => 'mail'],
     'admin/newsletter' => ['label' => 'Newsletter', 'icon' => 'send'],
     'admin/watch-sale-requests' => ['label' => 'Shitje orash', 'icon' => 'hand-coins'],
-    'admin/orders' => ['label' => 'Porosite', 'icon' => 'receipt-text'],
-    'admin/order-items' => ['label' => 'Order items', 'icon' => 'list-ordered'],
 ];
 ?>
 <aside class="admin-sidebar">
@@ -20,7 +19,7 @@ $adminLinks = [
         <span>Paneli</span>
         <strong><?= e(current_user()['name'] ?? 'Administrator'); ?></strong>
         <small><?= e(current_user()['email'] ?? ''); ?></small>
-        <?php if (is_demo_admin()): ?><em>Read-only demo</em><?php endif; ?>
+        <?php if (is_demo_admin()): ?><em>Demo, vetem per shikim</em><?php endif; ?>
     </div>
     <nav>
         <?php foreach ($adminLinks as $path => $item): ?>

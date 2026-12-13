@@ -7,7 +7,7 @@ $remainingPosts = array_slice($posts, 1);
 <section class="blog-hero">
     <img src="<?= e(safe_image('img/showcase-section.jpg')); ?>" alt="Koleksion orash ne nje vitrine klasike">
     <div>
-        <span class="kicker">The Watch Journal</span>
+        <span class="kicker">Blogu</span>
         <h1>Njohuri qe e bejne zgjedhjen me te mire.</h1>
         <p>Udhezues praktik, histori brendesh dhe shpjegime teknike per njerez qe duan ta kuptojne oren para se ta blejne.</p>
     </div>
@@ -47,7 +47,7 @@ $remainingPosts = array_slice($posts, 1);
 </section>
 
 <section class="journal-cta">
-    <div><span class="kicker">Private notes</span><h2>Informohu para se te investosh.</h2></div>
+    <div><span class="kicker">Shenime nga dyqani</span><h2>Informohu para se te investosh.</h2></div>
     <p>Merr artikujt e rinj dhe udhezuesit e koleksionit direkt ne email.</p>
     <form class="newsletter-form journal-newsletter" method="post" action="<?= e(url('newsletter')); ?>" data-newsletter-form>
         <input type="hidden" name="_token" value="<?= e(csrf_token()); ?>">

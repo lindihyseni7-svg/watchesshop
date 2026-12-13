@@ -8,10 +8,21 @@ use App\Core\Database;
 // Generic prepared-statement CRUD used only with controller-owned table configuration.
 final class AdminRepository
 {
-    public function all(string $table, string $primaryKey): array
+    public function page(string $table, string $primaryKey, int $page, int $perPage): array
     {
-        $result = Database::connection()->query("SELECT * FROM {$table} ORDER BY {$primaryKey} DESC");
-        return $result->fetch_all(MYSQLI_ASSOC);
+        $total = (int) Database::connection()->query("SELECT COUNT(*) FROM {$table}")->fetch_row()[0];
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        $offset = ($page - 1) * $perPage;
+        $stmt = Database::connection()->prepare("SELECT * FROM {$table} ORDER BY {$primaryKey} DESC LIMIT ? OFFSET ?");
+        $stmt->bind_param('ii', $perPage, $offset);
+        $stmt->execute();
+        return [
+            'rows' => $stmt->get_result()->fetch_all(MYSQLI_ASSOC),
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+        ];
     }
 
     public function find(string $table, string $primaryKey, int $id): ?array
@@ -76,6 +87,16 @@ final class AdminRepository
             $counts[$key] = (int) Database::connection()->query("SELECT COUNT(*) FROM {$table}")->fetch_row()[0];
         }
         return $counts;
+    }
+
+    public function lowStock(int $threshold, int $limit): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT id, slug, emri, modeli, stock FROM orat WHERE is_active = 1 AND stock <= ? ORDER BY stock ASC, popularity DESC LIMIT ?'
+        );
+        $stmt->bind_param('ii', $threshold, $limit);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
     public function selectOptions(string $table, string $idColumn, string $labelColumn): array

@@ -8,6 +8,9 @@ use App\Repositories\ProductRepository;
 
 final class CartService
 {
+    public const FREE_SHIPPING_FROM = 300.0;
+    public const SHIPPING_FEE = 10.0;
+
     public function add(int $productId, int $quantity = 1): void
     {
         $quantity = max(1, min(10, $quantity));
@@ -28,6 +31,21 @@ final class CartService
         unset($_SESSION['cart'][$productId]);
     }
 
+    public function quantity(int $productId): int
+    {
+        return (int) ($_SESSION['cart'][$productId] ?? 0);
+    }
+
+    public function clear(): void
+    {
+        $_SESSION['cart'] = [];
+    }
+
+    public function isEmpty(): bool
+    {
+        return $this->count() === 0;
+    }
+
     public function count(): int
     {
         return array_sum($_SESSION['cart'] ?? []);
@@ -45,12 +63,15 @@ final class CartService
                 continue;
             }
             $product = $records[$id];
-            $price = (float) $product['cmimi'] * (1 - ((float) $product['discount_percent'] / 100));
+            $price = round((float) $product['cmimi'] * (1 - ((float) $product['discount_percent'] / 100)), 2);
             $subtotal = $price * $quantity;
             $total += $subtotal;
             $items[] = compact('product', 'quantity', 'price', 'subtotal');
         }
 
-        return compact('items', 'total');
+        $shipping = $items && $total < self::FREE_SHIPPING_FROM ? self::SHIPPING_FEE : 0.0;
+        $grand_total = $total + $shipping;
+
+        return compact('items', 'total', 'shipping', 'grand_total');
     }
 }

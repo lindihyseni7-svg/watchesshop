@@ -4,7 +4,7 @@ $old = $old ?? [];
 ?>
 <section class="auth-shell">
     <div class="auth-visual">
-        <img src="<?= e(asset('images/hero-watches.png')); ?>" alt="Koleksioni Watches Prishtina">
+        <img src="<?= e(asset('images/hero-watches.webp')); ?>" alt="Koleksioni Watches Prishtina">
         <div><span class="kicker">Watches Prishtina</span><h1>Mire se u ktheve.</h1></div>
     </div>
     <div class="auth-form-panel">
@@ -21,7 +21,7 @@ $old = $old ?? [];
             <label>Fjalekalimi<input type="password" name="password" autocomplete="current-password" required></label>
             <button class="button button-dark full" type="submit">Kycu <i data-lucide="arrow-right"></i></button>
             <div class="demo-login-card">
-                <span>Demo admin read-only</span>
+                <span>Llogari demo per panelin (vetem shikim)</span>
                 <strong>demo.admin@watchesshop.test</strong>
                 <small>Password: DemoAdmin2026!</small>
             </div>

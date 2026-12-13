@@ -62,7 +62,7 @@
                 <?php endforeach; ?>
                 <label for="sort">Rendit sipas</label>
                 <select id="sort" name="sort" data-auto-submit>
-                    <option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : ''; ?>>New in</option>
+                    <option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : ''; ?>>Te rejat</option>
                     <option value="popular" <?= $filters['sort'] === 'popular' ? 'selected' : ''; ?>>Me te kerkuarat</option>
                     <option value="discount_desc" <?= $filters['sort'] === 'discount_desc' ? 'selected' : ''; ?>>Zbritja me e madhe</option>
                     <option value="price_asc" <?= $filters['sort'] === 'price_asc' ? 'selected' : ''; ?>>Cmimi: ulet ne larte</option>

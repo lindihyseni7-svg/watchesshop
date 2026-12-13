@@ -26,7 +26,7 @@ $faqGroups = [
 
 <section class="faq-hero">
     <div>
-        <span class="kicker dark">Client services</span>
+        <span class="kicker dark">Sherbimi ndaj klientit</span>
         <h1>Si mund te ndihmojme?</h1>
         <p>Kerko nje pergjigje ose shfleto temat me te zakonshme per produktet, porosite dhe kujdesin e ores.</p>
         <label class="faq-search" for="faq-search-input">

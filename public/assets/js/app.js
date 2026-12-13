@@ -1,33 +1,13 @@
 (() => {
     // Storefront interactions: AJAX cart/favorites, forms, filters and responsive controls.
     const root = document.documentElement;
-    const base = (() => {
-        const path = window.location.pathname;
-        const index = path.indexOf('/index.php');
-        if (index >= 0) return path.slice(0, index);
-        const known = ['/shop', '/product/', '/favorites', '/cart', '/about', '/contact', '/faq', '/blog', '/sell-watch', '/api/'];
-        const match = known.map((part) => path.indexOf(part)).filter((position) => position >= 0).sort((a, b) => a - b)[0];
-        return match === undefined ? path.replace(/\/$/, '') : path.slice(0, match);
-    })();
+    const base = document.querySelector('meta[name="app-base"]')?.content || '';
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     let toastTimer;
 
     const icons = () => {
         if (window.lucide) window.lucide.createIcons();
     };
-
-    const heroVideo = document.querySelector('[data-hero-video]');
-    if (heroVideo) {
-        const revealHeroVideo = () => heroVideo.classList.add('is-ready');
-        const hideBrokenHeroVideo = () => heroVideo.classList.add('is-unavailable');
-        if (heroVideo.readyState >= 2) {
-            revealHeroVideo();
-        } else {
-            heroVideo.addEventListener('loadeddata', revealHeroVideo, { once: true });
-            heroVideo.addEventListener('canplay', revealHeroVideo, { once: true });
-            heroVideo.addEventListener('error', hideBrokenHeroVideo, { once: true });
-        }
-    }
 
     const toast = (message) => {
         const element = document.querySelector('[data-toast]');
@@ -64,17 +44,6 @@
         if (event.target.closest('[data-demo-disabled]')) {
             event.preventDefault();
             toast('Demo admin eshte vetem per shikim. Ky veprim nuk lejohet sepse do te ndryshonte te dhenat reale; vetem administratori mund ta beje.');
-            return;
-        }
-
-        const marqueeToggle = event.target.closest('[data-marquee-toggle]');
-        if (marqueeToggle) {
-            const marquee = marqueeToggle.closest('[data-marquee]');
-            const isPaused = marquee?.classList.toggle('is-paused') ?? false;
-            marqueeToggle.setAttribute('aria-label', isPaused ? 'Vazhdo levizjen' : 'Ndalo levizjen');
-            marqueeToggle.setAttribute('title', isPaused ? 'Vazhdo levizjen' : 'Ndalo levizjen');
-            marqueeToggle.innerHTML = `<i data-lucide="${isPaused ? 'play' : 'pause'}"></i>`;
-            icons();
             return;
         }
 
@@ -153,7 +122,7 @@
             const input = document.querySelector('[data-qty-input]');
             if (!input) return;
             const next = Number(input.value) + (plus ? 1 : -1);
-            input.value = Math.max(1, Math.min(10, next));
+            input.value = Math.max(1, Math.min(Number(input.max) || 10, next));
             return;
         }
 
@@ -173,9 +142,6 @@
             return;
         }
 
-        if (event.target.closest('[data-checkout]')) {
-            toast('Checkout-i i pageses eshte hapi i ardhshem per integrim.');
-        }
     });
 
     const updateCart = async (productId, quantity) => {
@@ -185,12 +151,18 @@
             document.querySelectorAll('[data-cart-total]').forEach((total) => {
                 total.textContent = `$${data.cart_total}`;
             });
+            document.querySelectorAll('[data-cart-grand-total]').forEach((total) => {
+                total.textContent = `$${data.grand_total}`;
+            });
+            document.querySelectorAll('[data-cart-shipping]').forEach((shipping) => {
+                shipping.textContent = data.shipping ? `$${data.shipping}` : 'Falas';
+            });
             const row = document.querySelector(`[data-cart-row="${productId}"]`);
             if (quantity <= 0) {
                 row?.remove();
             } else {
                 const input = document.querySelector(`[data-cart-quantity="${productId}"]`);
-                if (input) input.value = Math.max(1, Math.min(10, quantity));
+                if (input) input.value = data.quantity;
                 const linePrice = row?.querySelector('.cart-line-price');
                 if (linePrice && data.line_total) linePrice.textContent = `$${data.line_total}`;
             }
@@ -214,6 +186,12 @@
             if (!window.confirm('A je i sigurt qe deshiron ta fshish kete regjistrim?')) {
                 event.preventDefault();
             }
+        });
+    });
+
+    document.querySelectorAll('[data-confirm]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            if (!window.confirm(button.dataset.confirm)) event.preventDefault();
         });
     });
 

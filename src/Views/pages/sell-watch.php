@@ -2,7 +2,7 @@
 <section class="sell-hero">
     <img src="<?= e(safe_image('img/koleksioni-page.jpg')); ?>" alt="Koleksion orash vintage per vleresim">
     <div class="sell-hero-copy">
-        <span class="kicker">Private valuation</span>
+        <span class="kicker">Vleresim privat</span>
         <h1>Shit oren tende.</h1>
         <p>Merr nje vleresim te qarte dhe konkurrues nga ekipi yne, pa presion dhe pa detyrim per ta shitur.</p>
         <a class="button button-light" href="#valuation-form">Kerko vleresim <i data-lucide="arrow-down"></i></a>
@@ -28,7 +28,7 @@
     </div>
 
     <aside class="expert-panel">
-        <span class="kicker dark">Expert knowledge</span>
+        <span class="kicker dark">Si vleresojme</span>
         <h2>Nje vleresim i mire shpjegohet.</h2>
         <p>Ne marrim parasysh referencen, kerkesen ne treg, gjendjen estetike, mekanizmin, dokumentet dhe historikun e servisit.</p>
         <ul class="check-list">
@@ -42,7 +42,7 @@
 
 <section class="valuation-section" id="valuation-form">
     <div class="valuation-intro">
-        <span class="kicker dark">Get your valuation</span>
+        <span class="kicker dark">Kerko vleresim</span>
         <h2>Na trego per oren.</h2>
         <p>Sa me te sakta te jene te dhenat, aq me i dobishem do te jete vleresimi fillestar. Pergjigjja dergohet ne emailin qe vendos me poshte.</p>
         <div class="valuation-contact"><i data-lucide="clock-3"></i><span><strong>Pergjigje brenda 1 dite pune</strong>Vleresimi final kerkon kontroll fizik.</span></div>
@@ -50,6 +50,7 @@
 
     <form class="contact-form valuation-form" method="post" action="<?= e(url('contact')); ?>" data-contact-form data-valuation-form>
         <input type="hidden" name="_token" value="<?= e(csrf_token()); ?>">
+        <input class="hp-field" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <input type="hidden" name="subject" value="Kerkese per vleresim ore">
         <div class="form-row">
             <label>Emri dhe mbiemri<input type="text" name="name" autocomplete="name" required></label>

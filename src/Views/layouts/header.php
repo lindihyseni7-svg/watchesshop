@@ -15,12 +15,13 @@ $navSearch = trim((string) ($_GET['search'] ?? $_GET['q'] ?? ''));
     <meta name="description" content="Koleksion i kuruar i orave premium, sportive dhe klasike ne Prishtine.">
     <meta name="theme-color" content="#0b0d10">
     <meta name="csrf-token" content="<?= e(csrf_token()); ?>">
+    <meta name="app-base" content="<?= e(app_base()); ?>">
     <title><?= e($title); ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/app.css') . '?v=' . filemtime(ROOT_PATH . '/public/assets/css/app.css')); ?>">
-    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+    <script src="<?= e(asset('js/lib/icons.js')); ?>" defer></script>
     <script src="<?= e(asset('js/app.js') . '?v=' . filemtime(ROOT_PATH . '/public/assets/js/app.js')); ?>" defer></script>
 </head>
 <body id="top">
@@ -69,6 +70,7 @@ $navSearch = trim((string) ($_GET['search'] ?? $_GET['q'] ?? ''));
                 <span class="action-count" data-cart-count <?= $cartCount ? '' : 'hidden'; ?>><?= (int) $cartCount; ?></span>
             </a>
             <?php if (is_authenticated()): ?>
+                <a class="icon-button" href="<?= e(url('account/orders')); ?>" aria-label="Porosite e mia"><i data-lucide="package"></i></a>
                 <form method="post" action="<?= e(url('logout')); ?>" class="nav-logout">
                     <input type="hidden" name="_token" value="<?= e(csrf_token()); ?>">
                     <button class="icon-button" type="submit" aria-label="Ckycu"><i data-lucide="log-out"></i></button>

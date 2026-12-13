@@ -16,16 +16,11 @@
                 <span>WATCHES <small>PRISHTINA</small></span>
             </a>
             <p>Koha e mire nuk matet vetem. Ajo zgjidhet me kujdes.</p>
-            <div class="social-row">
-                <a href="#" class="icon-button" aria-label="Instagram"><i data-lucide="instagram"></i></a>
-                <a href="#" class="icon-button" aria-label="Facebook"><i data-lucide="facebook"></i></a>
-                <a href="#" class="icon-button" aria-label="Youtube"><i data-lucide="youtube"></i></a>
-            </div>
         </div>
 
         <div class="footer-column">
             <h3>Koleksioni</h3>
-            <a href="<?= e(url('shop?sort=newest')); ?>">New in</a>
+            <a href="<?= e(url('shop?sort=newest')); ?>">Te rejat</a>
             <a href="<?= e(url('shop?sort=popular')); ?>">Me te kerkuarat</a>
             <a href="<?= e(url('shop?discount=1&sort=discount_desc')); ?>">Me zbritje</a>
             <a href="<?= e(url('favorites')); ?>">Lista e deshirave</a>
@@ -38,7 +33,7 @@
             <a href="<?= e(url('faq')); ?>">Pyetje te shpeshta</a>
             <a href="<?= e(url('blog')); ?>">Blog</a>
             <a href="<?= e(url('sell-watch')); ?>">Shit oren tende</a>
-            <a href="<?= e(url('login')); ?>">Llogaria ime</a>
+            <a href="<?= e(url(is_authenticated() ? 'account/orders' : 'login')); ?>"><?= is_authenticated() ? 'Porosite e mia' : 'Llogaria ime'; ?></a>
         </div>
 
         <div class="footer-column newsletter">
@@ -46,6 +41,7 @@
             <p>Koleksione te reja dhe oferta private, direkt ne email.</p>
             <form class="newsletter-form" method="post" action="<?= e(url('newsletter')); ?>" data-newsletter-form>
                 <input type="hidden" name="_token" value="<?= e(csrf_token()); ?>">
+                <input class="hp-field" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <label class="sr-only" for="newsletter-email">Email</label>
                 <input id="newsletter-email" name="email" type="email" placeholder="Email adresa" required>
                 <button class="icon-button" type="submit" aria-label="Regjistrohu"><i data-lucide="arrow-right"></i></button>
@@ -57,11 +53,11 @@
         <span>&copy; <?= date('Y'); ?> Watches Prishtina</span>
         <span>Prishtine, Kosove</span>
         <span class="developer-credit">Zhvilluar nga <strong>Arlind Hyseni</strong> <a href="https://www.arlindhyseni.online" target="_blank" rel="noopener">www.arlindhyseni.online</a></span>
-        <div class="payment-marks"><span>VISA</span><span>Mastercard</span><span>PayPal</span></div>
+        <span>Pagesa ne dorezim</span>
     </div>
 
     <a class="back-to-top" href="#top" data-back-to-top aria-label="Kthehu ne fillim te faqes">
-        <span>Back to top</span>
+        <span>Lart</span>
         <i data-lucide="arrow-up"></i>
     </a>
 </footer>

@@ -1,13 +1,34 @@
 <?php
 declare(strict_types=1);
 
-// Application bootstrap: session, autoloading and shared HTTP/view helpers.
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
-
+// Application bootstrap: session, autoloading, error handling and shared HTTP/view helpers.
 define('ROOT_PATH', dirname(__DIR__));
 define('VIEW_PATH', ROOT_PATH . '/src/Views');
+
+$isHttps = ($_SERVER['HTTPS'] ?? '') === 'on'
+    || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'
+    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+}
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_name('wp_session');
+    session_start();
+}
 
 spl_autoload_register(function (string $class): void {
     $prefix = 'App\\';
@@ -37,7 +58,7 @@ function asset(string $path): string
     return url('public/assets/' . ltrim($path, '/'));
 }
 
-function safe_image(?string $path, string $fallback = 'public/assets/images/hero-watches.png'): string
+function safe_image(?string $path, string $fallback = 'public/assets/images/hero-watches.webp'): string
 {
     $candidate = trim((string) $path);
     if ($candidate !== '' && is_file(ROOT_PATH . '/' . ltrim($candidate, '/'))) {
@@ -125,6 +146,37 @@ function product_copy(array $product): array
         'story' => $specific['story'] ?? ($fallbackStory !== '' ? $fallbackStory : sprintf('%s %s perfaqeson gjuhen e dizajnit dhe inxhinierise se markes.', $product['brand'] ?? 'Ky model', $product['modeli'] ?? '')),
     ];
 }
+
+function app_debug(): bool
+{
+    return getenv('APP_DEBUG') === '1';
+}
+
+function log_exception(Throwable $exception): void
+{
+    error_log(sprintf(
+        '[watchesshop] %s: %s in %s:%d',
+        $exception::class,
+        $exception->getMessage(),
+        $exception->getFile(),
+        $exception->getLine()
+    ));
+}
+
+set_exception_handler(static function (Throwable $exception): void {
+    log_exception($exception);
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    if (str_starts_with(request_path(), '/api/')) {
+        json_response(['message' => 'Ndodhi nje gabim. Provo perseri pas pak.'], 500);
+    }
+    if (app_debug()) {
+        echo '<pre>' . e((string) $exception) . '</pre>';
+        return;
+    }
+    require VIEW_PATH . '/pages/500.php';
+});
 
 function e(mixed $value): string
 {
@@ -233,9 +285,29 @@ function require_guest(): void
     }
 }
 
+function client_ip(): string
+{
+    return (string) ($_SERVER['REMOTE_ADDR'] ?? 'cli');
+}
+
+/** Returns false (and counts the hit) when a public form is used too often from one IP. */
+function throttle_form(string $name, int $maxAttempts = 5, int $windowSeconds = 600): bool
+{
+    return (new App\Services\RateLimiter())->attempt('form:' . $name . ':' . client_ip(), $maxAttempts, $windowSeconds);
+}
+
+/** Bots fill every input; humans never see the hidden "website" field. */
+function is_honeypot_filled(array $input): bool
+{
+    return trim((string) ($input['website'] ?? '')) !== '';
+}
+
 function require_auth(): void
 {
     if (!is_authenticated()) {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $_SESSION['intended'] = ltrim(request_path(), '/');
+        }
         flash('error', 'Duhet te kyçesh per te vazhduar.');
         redirect('login');
     }

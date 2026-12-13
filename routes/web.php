@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 // Public storefront and authentication route definitions.
 use App\Controllers\AuthController;
+use App\Controllers\CheckoutController;
 use App\Controllers\StoreController;
 use App\Content\BlogCatalog;
 use App\Repositories\CommunicationRepository;
@@ -16,6 +17,9 @@ $routes = [
     'GET /shop' => fn () => $store->shop(),
     'GET /favorites' => fn () => $store->favorites(),
     'GET /cart' => fn () => $store->cart(),
+    'GET /checkout' => fn () => (new CheckoutController())->show(),
+    'POST /checkout' => fn () => (new CheckoutController())->place(),
+    'GET /account/orders' => fn () => (new CheckoutController())->history(),
     'GET /about' => fn () => $store->static('about', 'Rreth nesh | Watches Prishtina'),
     'GET /contact' => fn () => $store->static('contact', 'Kontakt | Watches Prishtina'),
     'POST /contact' => function () use ($store): void {
@@ -24,8 +28,17 @@ $routes = [
         $email = filter_var($_POST['email'] ?? '', FILTER_VALIDATE_EMAIL);
         $subject = trim((string) ($_POST['subject'] ?? ''));
         $message = trim((string) ($_POST['message'] ?? ''));
-        if ($name === '' || !$email || $subject === '' || strlen($message) < 10) {
+        if (is_honeypot_filled($_POST)) {
+            flash('success', 'Mesazhi u dergua. Do te kontaktojme se shpejti.');
+            redirect('contact');
+        }
+        if ($name === '' || mb_strlen($name) > 120 || !$email || $subject === '' || mb_strlen($subject) > 160
+            || mb_strlen($message) < 10 || mb_strlen($message) > 5000) {
             flash('error', 'Ploteso te gjitha fushat me te dhena valide.');
+            redirect('contact');
+        }
+        if (!throttle_form('contact')) {
+            flash('error', 'Ke derguar shume mesazhe. Provo perseri pas pak minutash.');
             redirect('contact');
         }
         (new CommunicationRepository())->saveMessage($name, $email, $subject, $message);
@@ -46,7 +59,9 @@ $routes = [
             flash('error', 'Shkruaj nje email valide.');
             redirect('');
         }
-        (new CommunicationRepository())->subscribe($email);
+        if (!is_honeypot_filled($_POST) && throttle_form('newsletter')) {
+            (new CommunicationRepository())->subscribe($email);
+        }
         flash('success', 'U regjistrove per lajmet tona.');
         redirect('');
     },

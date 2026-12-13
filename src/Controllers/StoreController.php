@@ -32,7 +32,8 @@ final class StoreController
         render('home', $this->shared([
             'title' => 'Watches Prishtina | Ore premium',
             'featured' => $this->products->bestSellers(8),
-            'newest' => $this->products->newest(8),
+            'offers' => $this->products->discounted(4),
+            'newest' => $this->products->newest(4),
             'brands' => $this->products->brands(),
             'stats' => $this->products->stats(),
         ]));

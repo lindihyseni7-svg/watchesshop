@@ -4,10 +4,12 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Repositories\AdminRepository;
+use App\Repositories\OrderRepository;
 use App\Repositories\UserRepository;
 use App\Services\CartService;
 use App\Services\FavoriteService;
 use mysqli_sql_exception;
+use RuntimeException;
 
 // Central admin controller for dashboard plus configured CRUD modules.
 final class AdminController
@@ -22,21 +24,57 @@ final class AdminController
     public function dashboard(): void
     {
         require_admin();
+        $orders = new OrderRepository();
         render('admin/dashboard', $this->shared([
             'title' => 'Admin Dashboard | Watches Prishtina',
             'counts' => $this->repository->counts(),
+            'sales' => $orders->revenueSummary(),
+            'recentOrders' => $orders->recent(6),
+            'lowStock' => $this->repository->lowStock(3, 6),
         ]));
+    }
+
+    public function order(int $id): void
+    {
+        require_admin();
+        $order = (new OrderRepository())->find($id);
+        if (!$order) {
+            flash('error', 'Porosia nuk u gjet.');
+            redirect('admin/orders');
+        }
+        render('admin/order', $this->shared([
+            'title' => 'Porosia ' . $order['order_number'] . ' | Admin',
+            'order' => $order,
+            'nextStatuses' => OrderRepository::TRANSITIONS[$order['status']] ?? [],
+        ]));
+    }
+
+    public function orderStatus(int $id): void
+    {
+        require_admin();
+        verify_form_csrf();
+        require_admin_mutation();
+        $status = (string) ($_POST['status'] ?? '');
+        try {
+            (new OrderRepository())->changeStatus($id, $status);
+            flash('success', 'Statusi i porosise u perditesua.');
+        } catch (RuntimeException $exception) {
+            flash('error', $exception->getMessage());
+        }
+        redirect('admin/orders/' . $id);
     }
 
     public function index(string $entity): void
     {
         require_admin();
         $config = $this->config($entity);
+        $result = $this->repository->page($config['table'], $config['primary_key'], (int) ($_GET['page'] ?? 1), 25);
         render('admin/list', $this->shared([
             'title' => $config['label'] . ' | Admin',
             'entity' => $entity,
             'config' => $config,
-            'rows' => $this->repository->all($config['table'], $config['primary_key']),
+            'rows' => $result['rows'],
+            'pagination' => $result,
         ]));
     }
 
@@ -216,7 +254,7 @@ final class AdminController
                 'singular' => 'Produkti',
                 'table' => 'orat',
                 'primary_key' => 'id',
-                'list' => ['image' => 'Foto', 'emri' => 'Emri', 'brand' => 'Brendi', 'modeli' => 'Modeli', 'cmimi' => 'Cmimi', 'stock' => 'Stoku', 'discount_percent' => 'Zbritja'],
+                'list' => ['image' => 'Foto', 'emri' => 'Emri', 'brand' => 'Brendi', 'modeli' => 'Modeli', 'cmimi' => 'Cmimi', 'stock' => 'Stoku', 'discount_percent' => 'Zbritja', 'is_active' => 'Ne dyqan'],
                 'fields' => [
                     'emri' => ['label' => 'Emri i produktit', 'required' => true],
                     'modeli' => ['label' => 'Modeli / referenca', 'required' => true],
@@ -224,8 +262,9 @@ final class AdminController
                     'cmimi' => ['label' => 'Cmimi', 'type' => 'number', 'step' => '0.01', 'cast' => 'float', 'required' => true],
                     'discount_percent' => ['label' => 'Zbritja %', 'type' => 'number', 'step' => '0.01', 'cast' => 'float'],
                     'stock' => ['label' => 'Stoku', 'type' => 'number', 'cast' => 'int', 'required' => true],
+                    'is_active' => ['label' => 'Ne dyqan', 'type' => 'select', 'cast' => 'int', 'options' => [1 => 'I dukshem', 0 => 'I fshehur'], 'required' => true],
                     'popularity' => ['label' => 'Popullariteti 0-100', 'type' => 'number', 'cast' => 'int'],
-                    'is_new' => ['label' => 'New in', 'type' => 'select', 'cast' => 'int', 'options' => [1 => 'Po', 0 => 'Jo']],
+                    'is_new' => ['label' => 'Produkt i ri', 'type' => 'select', 'cast' => 'int', 'options' => [1 => 'Po', 0 => 'Jo']],
                     'movement' => ['label' => 'Mekanizmi'],
                     'material' => ['label' => 'Materiali'],
                     'water_resistance' => ['label' => 'Rezistenca ne uje'],
@@ -248,7 +287,7 @@ final class AdminController
                     'email' => ['label' => 'Email', 'type' => 'email', 'required' => true],
                     'telefoni' => ['label' => 'Telefoni'],
                     'nrpersonal' => ['label' => 'Numri personal'],
-                    'role' => ['label' => 'Roli', 'type' => 'select', 'options' => ['Perdorues' => 'Perdorues', 'DemoAdmin' => 'Demo admin read-only', 'Administrator' => 'Administrator'], 'required' => true],
+                    'role' => ['label' => 'Roli', 'type' => 'select', 'options' => ['Perdorues' => 'Perdorues', 'DemoAdmin' => 'Demo admin (vetem shikim)', 'Administrator' => 'Administrator'], 'required' => true],
                     'fjalekalimi' => ['label' => 'Fjalekalimi', 'type' => 'password', 'required' => true, 'help' => 'Ne editim lere bosh per ta ruajtur password-in aktual.'],
                 ],
             ],
@@ -292,7 +331,7 @@ final class AdminController
                     'email' => ['label' => 'Email', 'type' => 'email', 'required' => true],
                     'subject' => ['label' => 'Subjekti', 'required' => true],
                     'message' => ['label' => 'Mesazhi', 'type' => 'textarea', 'required' => true],
-                    'status' => ['label' => 'Statusi', 'type' => 'select', 'options' => ['new' => 'New', 'read' => 'Read', 'replied' => 'Replied'], 'required' => true],
+                    'status' => ['label' => 'Statusi', 'type' => 'select', 'options' => ['new' => 'I ri', 'read' => 'I lexuar', 'replied' => 'U pergjigj'], 'required' => true],
                 ],
             ],
             'newsletter' => [
@@ -326,7 +365,7 @@ final class AdminController
                     'notes' => ['label' => 'Shenime', 'type' => 'textarea'],
                     'estimated_value_min' => ['label' => 'Vlera minimale e vleresuar', 'type' => 'number', 'step' => '0.01', 'cast' => 'float'],
                     'estimated_value_max' => ['label' => 'Vlera maksimale e vleresuar', 'type' => 'number', 'step' => '0.01', 'cast' => 'float'],
-                    'status' => ['label' => 'Statusi', 'type' => 'select', 'options' => ['new' => 'New', 'reviewing' => 'Reviewing', 'offer_sent' => 'Offer sent', 'accepted' => 'Accepted', 'declined' => 'Declined', 'closed' => 'Closed'], 'required' => true],
+                    'status' => ['label' => 'Statusi', 'type' => 'select', 'options' => ['new' => 'E re', 'reviewing' => 'Ne shqyrtim', 'offer_sent' => 'Oferta u dergua', 'accepted' => 'E pranuar', 'declined' => 'E refuzuar', 'closed' => 'E mbyllur'], 'required' => true],
                 ],
             ],
             'orders' => [
@@ -334,18 +373,11 @@ final class AdminController
                 'singular' => 'Porosia',
                 'table' => 'orders',
                 'primary_key' => 'id',
-                'list' => ['id' => 'ID', 'order_number' => 'Nr.', 'customer_name' => 'Klienti', 'customer_email' => 'Email', 'grand_total' => 'Totali', 'status' => 'Statusi', 'created_at' => 'Data'],
-                'fields' => [
-                    'order_number' => ['label' => 'Numri i porosise', 'required' => true],
-                    'customer_name' => ['label' => 'Klienti', 'required' => true],
-                    'customer_email' => ['label' => 'Email', 'type' => 'email', 'required' => true],
-                    'customer_phone' => ['label' => 'Telefoni'],
-                    'shipping_address' => ['label' => 'Adresa', 'type' => 'textarea', 'required' => true],
-                    'subtotal' => ['label' => 'Subtotal', 'type' => 'number', 'step' => '0.01', 'cast' => 'float', 'required' => true],
-                    'shipping_total' => ['label' => 'Transporti', 'type' => 'number', 'step' => '0.01', 'cast' => 'float'],
-                    'grand_total' => ['label' => 'Totali', 'type' => 'number', 'step' => '0.01', 'cast' => 'float', 'required' => true],
-                    'status' => ['label' => 'Statusi', 'type' => 'select', 'options' => ['pending' => 'Pending', 'paid' => 'Paid', 'processing' => 'Processing', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'], 'required' => true],
-                ],
+                // Orders come from checkout; totals are never edited by hand, only the status.
+                'readonly' => true,
+                'detail' => true,
+                'list' => ['order_number' => 'Nr.', 'customer_name' => 'Klienti', 'city' => 'Qyteti', 'grand_total' => 'Totali', 'status' => 'Statusi', 'created_at' => 'Data'],
+                'fields' => [],
             ],
             'order-items' => [
                 'label' => 'Order items',

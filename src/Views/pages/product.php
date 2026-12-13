@@ -1,7 +1,7 @@
 <?php
 // Product detail page with price, history, specifications and related products.
 $discount = (float) $product['discount_percent'];
-$finalPrice = (float) $product['cmimi'] * (1 - $discount / 100);
+$finalPrice = round((float) $product['cmimi'] * (1 - $discount / 100), 2);
 $isFavorite = in_array((int) $product['id'], $favoriteIds, true);
 $copy = product_copy($product);
 ?>
@@ -14,7 +14,7 @@ $copy = product_copy($product);
 <section class="product-detail">
     <div class="product-detail-media">
         <img src="<?= e(product_image($product['image'])); ?>" alt="<?= e($product['emri']); ?>">
-        <span class="image-note"><i data-lucide="maximize-2"></i> Pamje e produktit</span>
+        
     </div>
 
     <div class="product-detail-info">
@@ -31,10 +31,11 @@ $copy = product_copy($product);
             <span></span><?= (int) $product['stock'] > 0 ? 'Ne stok, gati per dergese' : 'Per momentin nuk ka stok'; ?>
         </div>
 
+        <?php if ((int) $product['stock'] > 0): ?>
         <div class="purchase-row">
             <div class="quantity-stepper">
                 <button type="button" data-qty-minus aria-label="Zbrit sasine"><i data-lucide="minus"></i></button>
-                <input type="number" value="1" min="1" max="10" data-qty-input aria-label="Sasia">
+                <input type="number" value="1" min="1" max="<?= (int) min(10, $product['stock']); ?>" data-qty-input aria-label="Sasia">
                 <button type="button" data-qty-plus aria-label="Rrit sasine"><i data-lucide="plus"></i></button>
             </div>
             <button class="button button-dark grow" type="button" data-add-cart="<?= (int) $product['id']; ?>" data-quantity-source="[data-qty-input]">
@@ -42,6 +43,12 @@ $copy = product_copy($product);
             </button>
             <button class="favorite-large <?= $isFavorite ? 'active' : ''; ?>" type="button" data-favorite="<?= (int) $product['id']; ?>" aria-label="Ruaj ne liste"><i data-lucide="heart"></i></button>
         </div>
+        <?php else: ?>
+        <div class="purchase-row">
+            <a class="button button-dark grow" href="<?= e(url('contact')); ?>">Pyet per disponueshmerine <i data-lucide="mail"></i></a>
+            <button class="favorite-large <?= $isFavorite ? 'active' : ''; ?>" type="button" data-favorite="<?= (int) $product['id']; ?>" aria-label="Ruaj ne liste"><i data-lucide="heart"></i></button>
+        </div>
+        <?php endif; ?>
 
         <div class="detail-services">
             <span><i data-lucide="shield-check"></i> Garanci autenticiteti</span>
