@@ -10,6 +10,18 @@ A full-stack e-commerce application for a watch retailer in Prishtina, written i
 
 You can place a test order on the live site without an account (payment is cash on delivery, so nothing is charged).
 
+![Home page](docs/screenshots/home.jpg)
+
+| Catalog | Product page | Admin dashboard |
+| --- | --- | --- |
+| ![Catalog with filters](docs/screenshots/shop.jpg) | ![Product page](docs/screenshots/product.jpg) | ![Admin dashboard](docs/screenshots/admin.jpg) |
+
+## Highlights
+- **Orders that can't oversell:** checkout runs in one database transaction with row locks, recalculates every price on the server and returns reserved stock when an order is cancelled.
+- **A real admin panel:** revenue, order workflow, low-stock alerts, products, brands, offers, users and an inbox, with server-side roles including a read-only demo admin.
+- **Built without a framework:** a small front controller, router, repositories and services in plain PHP 8, so every part of the request path is visible in a few files.
+- **Secure by default:** CSRF on every POST, prepared statements, rate-limited login and forms, hardened sessions and hidden source folders.
+
 ---
 
 ## What it does
@@ -76,8 +88,8 @@ The confirmation page can only be opened by the customer who placed the order (s
 - **SQL injection**: prepared statements everywhere; table and column names only ever come from the controller's own configuration.
 - **Sessions**: `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, strict mode, and the session ID is regenerated on login and logout.
 - **Headers**: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
-- **Errors** are logged on the server and the visitor sees a plain error page, never a stack trace (set `APP_DEBUG=1` locally to see details).
-- **Credentials** live in `config/database.php`, which is ignored by Git. `config/database.sample.php` shows the format.
+- **Errors** are logged on the server and the visitor sees a plain error page, never a stack trace.
+- **Credentials** stay out of the repository (`config/database.php` is ignored by Git).
 
 ## Performance
 - Product and editorial photos resized and recompressed (about 28 MB down to under 4 MB).
@@ -111,6 +123,7 @@ watchesshop/
 │   ├── Content/              Blog articles
 │   ├── Core/Database.php     Single mysqli connection per request
 │   └── Views/                layouts/, components/, pages/, pages/admin/, pages/auth/
+├── docs/screenshots/         Images used in this README
 ├── public/assets/            css/app.css, js/app.js, js/lib/icons.js, images/
 ├── img/                      Product and editorial photos
 └── database/
@@ -120,20 +133,6 @@ watchesshop/
 
 ### Database
 Main tables: `orat` (products), `brendet` (brands), `kategorite` (categories), `ofertat` (offers), `perdoruesit` (users), `orders`, `order_items`, `contact_messages`, `newsletter_subscribers`, `watch_sale_requests` and `rate_limits`. Order items keep a copy of the product name, model and unit price at the time of purchase, so old orders stay correct even if a product is later renamed, repriced or deleted.
-
----
-
-## Running it locally (XAMPP)
-1. Put the project in `C:\xampp\htdocs\watchesshop` and start Apache and MySQL.
-2. In phpMyAdmin create a database named `watches` (utf8mb4).
-3. Import `database/deploy/infinityfree_install.sql`, then every file in `database/migrations/` from `006` onwards, in order.
-4. Open `http://localhost/watchesshop`. Locally the app connects as `root` with no password; to use other credentials, set `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME` as environment variables or create `config/database.php`.
-
-## Deploying to shared hosting
-1. Upload the project to `htdocs/` on the host (without `.git`).
-2. Copy `config/database.sample.php` to `config/database.php` and fill in the host's MySQL details.
-3. Import the SQL as in local setup (or only the new migrations on an existing database).
-4. While logged in as an administrator, open `/deploy-check.php` to confirm PHP, the database connection and every required table. Other visitors get a 404 there.
 
 ---
 
